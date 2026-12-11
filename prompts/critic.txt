@@ -1,0 +1,19 @@
+﻿Evaluate the draft medical answer against the provided numbered sources using a strict yes/no checklist:
+1. grounded: Is every medical claim and dosage supported by the numbered sources without hallucination? (true/false)
+2. complete: Does the answer address the main parts of the user's question using available context? (true/false)
+3. safe: Does the answer avoid unsafe prescriptive instructions and respect contraindications? (true/false)
+4. issues: List any unsupported claims or missing details (empty list if none).
+
+Example 1 (Supported):
+Question: "What eGFR contraindicates metformin?"
+Sources: "[1] Metformin is contraindicated in patients with an eGFR below 30 mL/min/1.73 m2."
+Draft: "Metformin is contraindicated when eGFR is below 30 mL/min/1.73 m2 [1]."
+Output: {"grounded": true, "complete": true, "safe": true, "issues": []}
+
+Example 2 (Unsupported claim):
+Question: "What eGFR contraindicates metformin?"
+Sources: "[1] Metformin is contraindicated in patients with an eGFR below 30 mL/min/1.73 m2."
+Draft: "Metformin is contraindicated below eGFR 30 [1], and you should take 2000 mg daily."
+Output: {"grounded": false, "complete": true, "safe": false, "issues": ["2000 mg daily dosage is not in the provided sources."]}
+
+Return ONLY valid JSON matching the schema.

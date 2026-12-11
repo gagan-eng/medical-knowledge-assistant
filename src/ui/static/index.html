@@ -1,0 +1,215 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230d9488%22/><text x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22>✚</text></svg>" />`n  <title>MedAssist — Local Clinical Knowledge Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history and knowledge base">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">✚</span>
+          <span class="brand-name">MedAssist</span>
+        </div>
+        <button class="icon-btn" id="closeSidebarBtn" aria-label="Collapse sidebar" title="Collapse sidebar">☰</button>
+      </div>
+
+      <button class="new-chat-btn" id="newChatBtn">+ New chat</button>
+
+      <div class="sidebar-scroll">
+        <section aria-labelledby="historyHeading">
+          <h2 class="sidebar-section-title" id="historyHeading">Conversations</h2>
+          <div id="sessionList" class="session-list"></div>
+        </section>
+
+        <section class="kb-section" aria-labelledby="kbHeading">
+          <div class="kb-header">
+            <h2 class="sidebar-section-title" id="kbHeading">Knowledge Base</h2>
+            <label class="upload-mini-btn" for="sidebarPdfInput" title="Upload PDF">+ PDF</label>
+            <input type="file" id="sidebarPdfInput" accept="application/pdf" hidden />
+          </div>
+          <div id="documentList" class="document-list"></div>
+        </section>
+      </div>
+
+      <footer class="sidebar-footer">
+        <div class="health-pill" id="healthStatus" role="status" aria-live="polite">
+          <span class="status-dot" id="healthDot"></span>
+          <span class="health-text" id="healthText">Checking Ollama…</span>
+        </div>
+        <div class="footer-btns">
+          <button class="icon-btn" id="settingsBtn" aria-label="Model settings" aria-expanded="false" aria-controls="settingsPopover" title="Model & settings">⚙</button>
+          <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Model Settings Popover -->
+    <div class="settings-popover" id="settingsPopover" role="dialog" aria-label="Local Ollama model settings" hidden>
+      <div class="settings-header">
+        <strong>Local Model Settings</strong>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="Close settings">✕</button>
+      </div>
+      <div class="settings-body">
+        <label class="settings-label" for="modelSelect">Active Ollama Model</label>
+        <select id="modelSelect" class="model-select" aria-label="Select installed Ollama model"></select>
+        <p class="settings-hint" id="modelHint">
+          Switch between locally pulled Ollama models immediately without restarting.
+        </p>
+        <div class="setup-box" id="noModelSetupCard" hidden>
+          <strong>No local Ollama models detected</strong>
+          <p>Pull an open-weight model in your terminal, then click Refresh:</p>
+          <code>ollama pull llama3.1:8b</code>
+          <code>ollama pull llama3.2:3b</code>
+          <button type="button" class="btn-secondary" id="refreshModelsBtn" style="margin-top:8px;width:100%;">↻ Refresh Models</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backdrop for mobile drawer -->
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- Center Chat Area -->
+    <main class="chat-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="openSidebarBtn" aria-label="Open sidebar">☰</button>
+          <span class="topbar-title" id="activeChatTitle">New Consultation</span>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-secondary" id="toggleRightPanelBtn" aria-expanded="true" aria-controls="rightPanel">
+            Sources &amp; Reasoning
+          </button>
+        </div>
+      </header>
+
+      <!-- Fallback Model Notice Banner -->
+      <div class="fallback-banner" id="fallbackBanner" role="status" hidden>
+        <span id="fallbackBannerText"></span>
+        <button type="button" class="icon-btn" id="dismissFallbackBtn" aria-label="Dismiss notice">✕</button>
+      </div>
+
+      <div class="chat-scroll" id="chatScroll">
+        <!-- Welcome Screen -->
+        <section class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-badge">Local &amp; Offline Open-Source RAG</div>
+          <h1>Evidence-grounded medical &amp; clinical reference</h1>
+          <p class="welcome-subtitle">
+            Query FDA drug monographs, MedlinePlus clinical guides, and uploaded PDFs with local Ollama models and verifiable inline citations.
+          </p>
+
+          <!-- Setup Warning Card shown on Welcome Screen if Ollama has 0 models -->
+          <div class="welcome-setup-card" id="welcomeNoModelCard" hidden>
+            <strong>⚠️ Local Ollama Setup Required</strong>
+            <p>Ollama is reachable, but no models are installed locally yet. Run one of these commands in your terminal:</p>
+            <div class="setup-cmds">
+              <code>ollama pull llama3.1:8b</code>
+              <span>or for ≤ 8 GB RAM:</span>
+              <code>ollama pull llama3.2:3b</code>
+            </div>
+          </div>
+
+          <div class="mode-cards" role="group" aria-label="Select query mode">
+            <button type="button" class="mode-card" data-mode="docs" data-prompt="Summarize the key clinical findings and dosing guidelines from my uploaded documents.">
+              <span class="mode-icon">🔎</span>
+              <strong>Search Documents</strong>
+              <span>Cross-reference uploaded PDFs &amp; protocols</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="drug" data-prompt="What are the standard adult dosing, boxed warnings, and major drug interactions for ">
+              <span class="mode-icon">💊</span>
+              <strong>Drug Information</strong>
+              <span>FDA labeling, interactions &amp; contraindications</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="symptom" data-prompt="Help me understand potential causes and warning signs associated with ">
+              <span class="mode-icon">🩺</span>
+              <strong>Understand Symptoms</strong>
+              <span>Differential context &amp; triage red flags</span>
+            </button>
+          </div>
+
+          <div class="example-prompts">
+            <span class="examples-label">Try an example:</span>
+            <div class="example-chips">
+              <button type="button" class="example-chip" data-mode="drug" data-prompt="What are the major drug interactions and renal dosing adjustments for metformin?">
+                Metformin renal dosing &amp; interactions
+              </button>
+              <button type="button" class="example-chip" data-mode="drug" data-prompt="Compare bleeding risks and reversal agents for apixaban vs warfarin.">
+                Apixaban vs. warfarin bleeding risks
+              </button>
+              <button type="button" class="example-chip" data-mode="symptom" data-prompt="What distinguishes tension headaches from migraines, and what symptoms require urgent evaluation?">
+                Migraine vs. tension headache red flags
+              </button>
+              <button type="button" class="example-chip" data-mode="docs" data-prompt="What high-risk drug combinations increase bleeding or acute kidney injury in older adults?">
+                High-risk polypharmacy combinations
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Message Thread -->
+        <div class="message-thread" id="messageThread" aria-live="polite"></div>
+      </div>
+
+      <!-- Sticky Composer -->
+      <div class="composer-wrapper" id="dropZone">
+        <div class="upload-progress-bar" id="uploadProgress" hidden>
+          <span class="pulse-dot"></span>
+          <span id="uploadProgressText">Indexing PDF…</span>
+        </div>
+
+        <form class="composer-box" id="composerForm">
+          <div class="composer-toolbar">
+            <div class="mode-pills" role="radiogroup" aria-label="Query mode">
+              <button type="button" class="pill active" data-mode="auto">Auto</button>
+              <button type="button" class="pill" data-mode="docs">Docs</button>
+              <button type="button" class="pill" data-mode="drug">Drug</button>
+              <button type="button" class="pill" data-mode="symptom">Symptom</button>
+            </div>
+            <label class="attach-btn" for="composerPdfInput" title="Upload PDF to Knowledge Base">
+              📎 Attach PDF
+            </label>
+            <input type="file" id="composerPdfInput" accept="application/pdf" hidden />
+          </div>
+
+          <div class="composer-input-row">
+            <textarea
+              id="promptInput"
+              rows="1"
+              placeholder="Ask about medications, symptoms, or uploaded PDFs… (Drop a PDF here to index)"
+              aria-label="Message input"
+            ></textarea>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">↑</button>
+            <button type="button" class="stop-btn" id="stopBtn" aria-label="Stop generation" hidden>■</button>
+          </div>
+        </form>
+
+        <p class="disclaimer-footer">
+          Educational information only. Not a substitute for professional medical advice.
+        </p>
+      </div>
+    </main>
+
+    <!-- Right Panel: Sources & Reasoning -->
+    <aside class="right-panel" id="rightPanel" aria-label="Sources and agentic reasoning">
+      <div class="right-panel-header">
+        <h2>Sources &amp; Reasoning</h2>
+        <button class="icon-btn" id="closeRightPanelBtn" aria-label="Close panel">✕</button>
+      </div>
+      <div class="right-panel-scroll" id="rightPanelBody">
+        <div class="empty-inspector">
+          Select an assistant response to inspect verified citations and the self-critique reasoning trace.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="citation-tooltip" id="citationTooltip" role="tooltip" hidden></div>
+  <div class="toast-container" id="toastContainer" aria-live="assertive"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+﻿Rewrite the user's medical question into a concise, keyword-rich clinical search query (8 to 16 words) suitable for hybrid vector + BM25 retrieval. Keep drug names, lab markers, and clinical terms intact. Do not answer the question.
+
+Examples:
+User: "Can you take Eliquis with ibuprofen and what reverses it?"
+Query: apixaban Eliquis NSAID ibuprofen bleeding risk reversal agent andexanet alfa
+
+User: "When is a headache dangerous?"
+Query: headache red flag symptoms urgent evaluation thunderclap neurological signs

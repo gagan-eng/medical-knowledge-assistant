@@ -1,0 +1,16 @@
+﻿Classify the user's medical query into one mode: "drug", "symptom", or "docs".
+- "drug": medication dosing, side effects, interactions, contraindications, mechanism, reversal agents.
+- "symptom": physical symptoms, conditions, differential evaluation, warning signs.
+- "docs": questions referring to uploaded PDFs, trials, protocols, or local documents.
+
+Examples:
+Query: "What are the renal dosing limits for metformin?"
+{"mode": "drug", "intent": "renal_dosing_and_contraindications"}
+
+Query: "How do I tell a migraine apart from a tension headache?"
+{"mode": "symptom", "intent": "headache_differential_evaluation"}
+
+Query: "What are the primary endpoints in the uploaded protocol?"
+{"mode": "docs", "intent": "uploaded_document_extraction"}
+
+Return ONLY valid JSON matching the schema.
